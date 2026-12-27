@@ -1,0 +1,4 @@
+# vault/lib.sh is read by the scripts around it
+external-sources=true
+source-path=SCRIPTDIR
+source-path=SCRIPTDIR/../vault

@@ -21,6 +21,10 @@ docker cp -q ssh/install-key.sh "$C:/k.sh"
 docker exec -i "$C" sh /k.sh < "$T/ssh/agent_ed25519" >/dev/null 2>&1; [ $? -ne 0 ]; ok $? "refuses the private key"
 docker exec -i "$C" sh /k.sh < "$T/ssh/agent_ed25519.pub" >/dev/null && docker exec -i "$C" sh /k.sh < "$T/ssh/agent_ed25519.pub" >/dev/null; ok $? "installs the public key, twice"
 [ "$(docker exec "$C" sh -c 'wc -l < /home/agent/.ssh/authorized_keys')" = 1 ]; ok $? "only once in the file"
+docker exec "$C" sh -c 'echo untouched > /root/target && chmod 644 /root/target && mv /home/agent/.ssh/authorized_keys /home/agent/keep && ln -s /root/target /home/agent/.ssh/authorized_keys'
+docker exec -i "$C" sh /k.sh < "$T/ssh/agent_ed25519.pub" >/dev/null 2>&1
+[ "$(docker exec "$C" sh -c 'cat /root/target; stat -c %U /root/target' | tr '\n' ' ')" = "untouched root " ]; ok $? "a link in the agent home does not lead root elsewhere"
+docker exec "$C" mv /home/agent/keep /home/agent/.ssh/authorized_keys
 sed -E "s#^  HostName .*#  HostName 127.0.0.1#; s#^  Port .*##; s#ProxyJump.*#Port $port#; s#~/.ssh/#$T/ssh/#" ssh/config.example > "$VIGIA_SSH_CONFIG"
 sed -i.bak "s#^  HostName 127.0.0.1#&\n  Port $port\n  UserKnownHostsFile $T/known#" "$VIGIA_SSH_CONFIG"
 eval "$(ssh-agent -s)" >/dev/null; trap 'ssh-agent -k >/dev/null; docker rm -f "$C" >/dev/null 2>&1; rm -rf "$T"' EXIT

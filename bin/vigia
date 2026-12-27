@@ -16,7 +16,7 @@ module=$1 path=$2; draft=; [ "$module" != draft ] || { draft=$2; module=registra
 [[ "$module" =~ ^[a-z]+$ ]] || die "not a module: $module"
 url=$(sed -n "s/^$module=//p" "$CONF/modules" 2>/dev/null | head -1)
 [ -n "$url" ] || die "no address for $module in $CONF/modules"
-case "$url" in https://*|http://localhost*|http://127.0.0.1*) ;; *) die "$module: the token only goes over https" ;; esac
+[[ "$url" =~ ^https://[^/@]+(/.*)?$ || "$url" =~ ^http://(localhost|127\.0\.0\.1)(:[0-9]+)?(/.*)?$ ]] || die "$module: the token only goes over https"
 args=(-q -sS --fail-with-body --max-time 30); [ -z "$draft" ] || args+=(-H 'Content-Type: application/json' --data-binary "@$draft")
 path=${path#/}; path=${path#api/v1/}; full="${url%/}/api/v1/$path"
 if [ "$module" = registra ] && [[ "$path" != drafts* ]]; then exec curl "${args[@]}" "$full"; fi # public

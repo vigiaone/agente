@@ -10,8 +10,10 @@ key=$(cat)
 case "$key" in *PRIVATE*) echo "that is the PRIVATE key: send the .pub file" >&2; exit 1;; "ssh-"*) ;; *) echo "no public key on stdin" >&2; exit 1;; esac
 id agent >/dev/null 2>&1 || useradd --create-home --shell /bin/bash agent
 home=$(getent passwd agent | cut -d: -f6)
-install -d -m 700 -o agent -g "$(id -gn agent)" "$home/.ssh"
-f="$home/.ssh/authorized_keys"; touch "$f"
-grep -qxF "$key" "$f" || printf '%s\n' "$key" >> "$f"
-chown "agent:$(id -gn agent)" "$f"; chmod 600 "$f"
+# as the agent, never as root: its home is its own, and a link there must not lead root elsewhere
+# shellcheck disable=SC2016 # expands in the inner shell
+runuser -u agent -- env HOME="$home" sh -c '
+  set -eu; umask 077; cd "$HOME"; mkdir -p .ssh; f=.ssh/authorized_keys; touch "$f"
+  grep -qxF -- "$1" "$f" || printf "%s\n" "$1" >> "$f"
+  chmod 700 .ssh; chmod 600 "$f"' sh "$key"
 echo "agent can sign in on $(hostname)"

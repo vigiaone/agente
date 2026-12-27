@@ -1,0 +1,28 @@
+# Copy to ~/.ssh/config.d/agent and put this line FIRST in ~/.ssh/config:
+#   Include config.d/agent
+# bin/check signs in to every Host named here.
+
+# a machine you reach directly
+Host web-1
+  HostName 192.0.2.10
+
+# another port
+Host mail-1
+  HostName 192.0.2.20
+  Port 2222
+
+# a machine behind another one
+Host db-1
+  HostName 10.0.0.20
+  ProxyJump web-1
+
+# the same for all of them: add each new name here
+Host web-1 mail-1 db-1
+  User agent
+  IdentityFile ~/.ssh/agent_ed25519
+  # OpenSSH 10.6 or newer on both sides (make-keys.sh --pq):
+  # IdentityFile ~/.ssh/agent_mldsa44
+  IdentitiesOnly yes
+  # a changed host key stops the connection, it does not ask
+  StrictHostKeyChecking yes
+  ForwardAgent no

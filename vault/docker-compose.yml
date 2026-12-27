@@ -1,0 +1,32 @@
+# Start it with ./start.sh, which makes the certificate first.
+name: agent-vault
+services:
+  openbao:
+    # renovate: a new version? ./backup.sh first, then change the tag and `docker compose up -d`
+    image: openbao/openbao:2.7.4
+    # not the image's default command, which is a development server that forgets everything
+    command: ["bao", "server", "-config=/openbao/config/openbao.hcl"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:8200:8200"]
+    environment:
+      BAO_ADDR: https://127.0.0.1:8200
+      BAO_CACERT: /openbao/tls/cert.pem
+    volumes:
+      - ./openbao.hcl:/openbao/config/openbao.hcl:ro
+      - data:/openbao/file
+      - logs:/openbao/logs
+      - tls:/openbao/tls:ro
+    read_only: true
+    tmpfs: ["/tmp"] # a restore passes through it
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # 0 open, 2 sealed (waiting for you), 1 not answering
+      test: ["CMD-SHELL", "bao status >/dev/null 2>&1; [ $$? -ne 1 ]"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+volumes:
+  data:
+  logs:
+  tls:

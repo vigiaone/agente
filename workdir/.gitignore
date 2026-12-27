@@ -1,0 +1,9 @@
+# never a secret here, not even ignored: secrets live in the vault
+*.pem
+*.key
+*.snap
+*.kubeconfig
+kube/
+.env
+*.env
+round.json

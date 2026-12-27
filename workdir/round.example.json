@@ -1,0 +1,14 @@
+{
+  "note": "Weekly round.",
+  "items": [
+    {
+      "app": "forgejo",
+      "name": "Forgejo",
+      "family": "gcn",
+      "from": "13.0.1",
+      "to": "13.0.2",
+      "security": true,
+      "note": "Fixes a flaw in the web UI."
+    }
+  ]
+}

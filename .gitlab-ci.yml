@@ -1,0 +1,16 @@
+# Shared security stage, then what can be checked without Docker. tests/vault.py and tests/ssh.sh
+# need Docker: run them on your machine before a merge (AGENTS.md).
+include:
+  - project: 'open/base/ci-templates'
+    file: '/security.yml'
+    ref: main
+stages: [security, test]
+
+test:
+  stage: test
+  image: debian:13-slim
+  script:
+    - apt-get -qq update && apt-get -qq install -y shellcheck jq python3 curl openssh-client >/dev/null
+    - shellcheck -x -P vault bin/* vault/*.sh ssh/*.sh kubernetes/*.sh tests/*.sh
+    - python3 tests/vigia.py
+    - python3 tests/docs.py

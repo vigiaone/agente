@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Reads Vigia's modules, and hands in a round to Registra as a draft.
+#   vigia rastreia 'findings?open=1'    GET /api/v1/findings?open=1 at rastreia
+#   vigia centraliza orgs               the organizations the token may read
+#   vigia registra apps/forgejo         what changed in one app
+#   vigia draft round.json              the draft; a person publishes it
+# The addresses are in ~/.config/vigia-agent/modules, one "name=https://..." per line; the tokens
+# are in the vault, named <MODULE>_TOKEN. Another vault? VIGIA_SECRET_CMD="command that takes a name".
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+CONF="${VIGIA_AGENT_HOME:-$HOME/.config/vigia-agent}"
+die() { echo "$*" >&2; exit 1; }
+[ $# -ge 2 ] || { sed -n '2,9s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+module=$1 path=$2; draft=; [ "$module" != draft ] || { draft=$2; module=registra path=drafts; }
+[ -z "$draft" ] || jq -e '.items | length > 0' "$draft" >/dev/null || die "$draft is not a round"
+[[ "$module" =~ ^[a-z]+$ ]] || die "not a module: $module"
+url=$(sed -n "s/^$module=//p" "$CONF/modules" 2>/dev/null | head -1)
+[ -n "$url" ] || die "no address for $module in $CONF/modules"
+case "$url" in https://*|http://localhost*|http://127.0.0.1*) ;; *) die "$module: the token only goes over https" ;; esac
+args=(-q -sS --fail-with-body --max-time 30); [ -z "$draft" ] || args+=(-H 'Content-Type: application/json' --data-binary "@$draft")
+path=${path#/}; path=${path#api/v1/}; full="${url%/}/api/v1/$path"
+if [ "$module" = registra ] && [[ "$path" != drafts* ]]; then exec curl "${args[@]}" "$full"; fi # public
+name="$(printf %s "$module" | tr '[:lower:]' '[:upper:]')_TOKEN"
+if [ -n "${VIGIA_SECRET_CMD:-}" ]; then token=$($VIGIA_SECRET_CMD "$name"); else token=$("$HERE/secret" get "$name"); fi
+[ -n "$token" ] || die "the vault gave no $name"
+curl "${args[@]}" -K <(printf 'header = "Authorization: Bearer %s"\n' "$token") "$full"

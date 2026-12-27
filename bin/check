@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Is everything ready? Only reads: signs in to each machine, lists each cluster's namespaces and
+# asks each module for its health. Prints one line per item and no secret. Exit 1 if any failed.
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+CONF="${VIGIA_AGENT_HOME:-$HOME/.config/vigia-agent}"; SSH_CONF="${VIGIA_SSH_CONFIG:-$HOME/.ssh/config.d/agent}"
+bad=0; line() { printf '%-6s %-24s %s\n' "$1" "$2" "$3"; [ "$1" = ok ] || bad=1; }
+
+hosts=$(sed -nE 's/^[Hh]ost[[:space:]]+//p' "$SSH_CONF" 2>/dev/null | tr -s '[:blank:]' '\n' | grep -vE '[*?!]' | sort -u)
+[ -n "$hosts" ] || line none machines "no Host in $SSH_CONF"
+for h in $hosts; do
+  if out=$(ssh -n -F "$SSH_CONF" -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=yes "$h" '. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-$(uname -sr)}"' 2>&1)
+  then line ok "$h" "$(printf %s "$out" | tail -1)"; else line FAIL "$h" "$(printf %s "$out" | tail -1)"; fi
+done
+for k in "$CONF"/kube/*.yaml; do
+  [ -e "$k" ] || continue
+  c=$(basename "$k" .yaml)
+  if out=$(kubectl --kubeconfig "$k" --request-timeout=10s get namespaces -o name 2>&1); then line ok "$c" "$(printf '%s\n' "$out" | grep -c .) namespaces"
+  else line FAIL "$c" "$(printf %s "$out" | tail -1)"; fi
+done
+modules=$(sed -nE 's/^([a-z]+)=.+/\1/p' "$CONF/modules" 2>/dev/null)
+[ -n "$modules" ] || line none modules "no address in $CONF/modules"
+for m in $modules; do
+  if out=$("$HERE/vigia" "$m" health 2>&1); then line ok "$m" "$(printf %s "$out" | jq -r '"\(.status) \(.version)"' 2>/dev/null || echo answered)"
+  else line FAIL "$m" "$(printf %s "$out" | tail -1 | cut -c1-90)"; fi
+done
+exit $bad

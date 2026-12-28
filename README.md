@@ -20,6 +20,8 @@ The guide: **[English](docs/guide.md)** · **[Português](docs/guide.pt.md)**
 
 ## Start here
 
+No Vigia yet? Install it first, with [instala](https://gitlab.gutocarvalho.net/open/vigia/instala).
+
 ```sh
 git clone https://gitlab.gutocarvalho.net/open/vigia/agente.git && cd agente
 ```

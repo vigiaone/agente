@@ -48,6 +48,8 @@ its skills directory. To do it by hand, follow the guide.
 | `bin/vigia` | reads the modules' APIs and hands in drafts to Registra |
 | `bin/check` | is everything ready? It only reads |
 
+If your agent speaks MCP, [mcp](https://gitlab.gutocarvalho.net/open/vigia/mcp) gives it the central panel and the modules as tools.
+
 ## Who does what
 
 | Only you, in your own terminal | The agent |

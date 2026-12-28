@@ -176,6 +176,18 @@ bin/vigia rastreia 'findings?open=1'
 bin/vigia centraliza orgs
 ```
 
+If your agent speaks MCP, [vigia-mcp](https://gitlab.gutocarvalho.net/open/vigia/mcp) gives it the same reading as tools. It uses the
+same tokens and the same addresses; list the modules you have. This tries it:
+
+```sh
+bin/secret run CENTRALIZA_TOKEN RASTREIA_TOKEN -- docker run -i --rm -e CENTRALIZA_TOKEN -e RASTREIA_TOKEN \
+  -v ~/.config/vigia-agent/modules:/modules:ro -e VIGIA_MCP_MODULES=/modules \
+  registry.gutocarvalho.net/images/vigia-mcp:0.1.0 check
+```
+
+Without `check` at the end, it is the command to register in the agent; use the whole path of `bin/secret`.
+It only reads: drafts still go through `bin/vigia`.
+
 | Module | What the agent asks | Route | Scopes besides `read` |
 |---|---|---|---|
 | Monitora | what is not normal now? | `/api/v1/problems` | `acks:write`, `runs:write` |

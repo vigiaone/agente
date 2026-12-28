@@ -173,6 +173,18 @@ bin/vigia rastreia 'findings?open=1'
 bin/vigia centraliza orgs
 ```
 
+Se o seu agente fala MCP, o [vigia-mcp](https://gitlab.gutocarvalho.net/open/vigia/mcp) dá a ele a mesma leitura em forma de ferramentas.
+Usa os mesmos tokens e os mesmos endereços; liste os módulos que você tem. Para experimentar:
+
+```sh
+bin/secret run CENTRALIZA_TOKEN RASTREIA_TOKEN -- docker run -i --rm -e CENTRALIZA_TOKEN -e RASTREIA_TOKEN \
+  -v ~/.config/vigia-agent/modules:/modules:ro -e VIGIA_MCP_MODULES=/modules \
+  registry.gutocarvalho.net/images/vigia-mcp:0.1.0 check
+```
+
+Sem o `check` no fim, é o comando para registrar no agente; use o caminho completo do `bin/secret`. Ele só lê:
+os rascunhos continuam indo pelo `bin/vigia`.
+
 | Módulo | O que o agente pergunta | Rota | Permissões além de `read` |
 |---|---|---|---|
 | Monitora | o que está fora do normal agora? | `/api/v1/problems` | `acks:write`, `runs:write` |
